@@ -4,6 +4,9 @@ const app = express();
 const port = process.env.PORT || 5000;
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
+const admin = require("firebase-admin");
+const jwt = require("jsonwebtoken");
+const serviceAccount = require("./firebase-private-key.json");
 
 // middleware
 app.use(cors());
@@ -19,6 +22,36 @@ const client = new MongoClient(uri, {
   },
 });
 
+
+
+
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+
+// verify the firebase token
+const verifyFireBaseToken = async (req, res, next) => {
+  const AuthHeader = req.headers?.authorization;
+  console.log(AuthHeader);
+   if (!AuthHeader || !AuthHeader.startsWith('Bearer ')) {
+    return res.status(401).send({ message: 'unauthorized access' })
+  }
+  const token = AuthHeader.split(' ')[1];
+  try{
+    const decoded=await admin.auth().verifyIdToken(token);
+    console.log("docoded token",decoded);
+    req.decoded=decoded;
+     next();
+  }
+  catch(error){
+   return res.status(401).send({ message: 'unauthorized access' })
+  }
+ 
+ 
+};
+
 async function run() {
   try {
     await client.connect();
@@ -31,14 +64,37 @@ async function run() {
       res.send(result);
     });
 
+    // get request by token data
+    app.get("/tutorials", verifyFireBaseToken, async (req, res) => {
+      const email = req.query.email;
 
-    // get request all data
-    app.get("/tutorials", async (req, res) => {
-      const result = await TutorialsCollection.find().toArray();
+      if(email !==req.decoded.email){
+        return res.status(403).send({ message: 'forbidden access' })
+      }
+      
+      if (email) {
+        query = { tutorial: email };
+      }
+
+      const result = await TutorialsCollection.find(query).toArray();
       res.send(result);
     });
 
+    // get request by find all data
 
+    app.get("/find-all-tutorials",async(req,res)=>{
+        const {searchParams}=req.query;
+        let query={};
+        if(searchParams){
+            query={language:{$regex:searchParams,$options:"i"}}
+        }
+        
+        const cursor=TutorialsCollection.find(query);
+        const result=await cursor.toArray();
+        res.send(result);
+    })
+
+    
     // get request by id
     app.get("/tutorials/:id", async (req, res) => {
       const id = req.params.id;

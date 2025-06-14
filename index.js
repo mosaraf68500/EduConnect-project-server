@@ -101,6 +101,24 @@ async function run() {
 
 
 
+    // update operation
+
+    app.put("/tutorials/:id", async (req, res) => {
+      const id = req.params.id;
+      const updateTutorials = req.body;
+      const filter = { _id: new ObjectId(id) };
+      const option = { upsert: true };
+      const updateDocs = {
+        $set: updateTutorials,
+      };
+      const result = await TutorialsCollection.updateOne(
+        filter,
+        updateDocs,
+        option
+      );
+      res.send(result);
+    });
+
 
 
 

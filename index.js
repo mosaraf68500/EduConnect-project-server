@@ -59,13 +59,14 @@ async function run() {
     // get request by token data
     app.get("/tutorials", verifyFireBaseToken, async (req, res) => {
       const email = req.query.email;
+      let query={};
 
       if (email !== req.decoded.email) {
         return res.status(403).send({ message: "forbidden access" });
       }
 
       if (email) {
-        query = { tutorial: email };
+        query = { email: email };
       }
 
       const result = await TutorialsCollection.find(query).toArray();
@@ -92,6 +93,23 @@ async function run() {
 
       const query = { _id: new ObjectId(id) };
       const result = await TutorialsCollection.findOne(query);
+      res.send(result);
+    });
+
+
+
+
+
+
+
+
+
+      // delete operation
+
+    app.delete("/tutorials/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await TutorialsCollection.deleteOne(query);
       res.send(result);
     });
 

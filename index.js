@@ -5,6 +5,7 @@ const port = process.env.PORT || 5000;
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 require("dotenv").config();
 const admin = require("firebase-admin");
+//   const { ObjectId } = require("mongodb");
 const jwt = require("jsonwebtoken");
 const serviceAccount = require("./firebase-private-key.json");
 
@@ -29,14 +30,14 @@ admin.initializeApp({
 // verify the firebase token
 const verifyFireBaseToken = async (req, res, next) => {
   const AuthHeader = req.headers?.authorization;
-  console.log(AuthHeader);
+  //   console.log(AuthHeader);
   if (!AuthHeader || !AuthHeader.startsWith("Bearer ")) {
     return res.status(401).send({ message: "unauthorized access" });
   }
   const token = AuthHeader.split(" ")[1];
   try {
     const decoded = await admin.auth().verifyIdToken(token);
-    console.log("docoded token", decoded);
+    // console.log("docoded token", decoded);
     req.decoded = decoded;
     next();
   } catch (error) {
@@ -48,6 +49,7 @@ async function run() {
   try {
     await client.connect();
     const TutorialsCollection = client.db("Tutorials").collection("Tutorial");
+    const BookTutorsCollection = client.db("Tutors").collection("Tutor");
 
     // post request
     app.post("/tutorials", async (req, res) => {
@@ -59,7 +61,7 @@ async function run() {
     // get request by token data
     app.get("/tutorials", verifyFireBaseToken, async (req, res) => {
       const email = req.query.email;
-      let query={};
+      let query = {};
 
       if (email !== req.decoded.email) {
         return res.status(403).send({ message: "forbidden access" });
@@ -96,11 +98,6 @@ async function run() {
       res.send(result);
     });
 
-
-
-
-
-
     // update operation
 
     app.put("/tutorials/:id", async (req, res) => {
@@ -119,10 +116,7 @@ async function run() {
       res.send(result);
     });
 
-
-
-
-      // delete operation
+    // delete operation
 
     app.delete("/tutorials/:id", async (req, res) => {
       const id = req.params.id;
@@ -130,6 +124,58 @@ async function run() {
       const result = await TutorialsCollection.deleteOne(query);
       res.send(result);
     });
+
+    // Book tutor related api created
+
+    // post request
+    app.post("/BookTutors", async (req, res) => {
+      const NewTutors = req.body;
+      const result = await BookTutorsCollection.insertOne(NewTutors);
+      res.send(result);
+    });
+
+  
+
+    // get request by token data
+    app.get("/BookTutors", verifyFireBaseToken, async (req, res) => {
+      const email = req.query.email;
+      let query = {};
+
+      if (email !== req.decoded.email) {
+        return res.status(403).send({ message: "forbidden access" });
+      }
+
+      if (email) {
+        query = { userEmail: email };
+      }
+
+      const result = await BookTutorsCollection.find(query).toArray();
+      res.send(result);
+    });
+
+      // patch increment review btn
+    app.patch("/BookTutors/:id", async (req, res) => {
+  const { id } = req.params;
+  console.log("PATCH ID:", id);
+
+  try {
+    const filter = { _id: new ObjectId(id) };
+    const updateDoc = {
+      $inc: { review: 1 },
+    };
+// db.BookTutorsCollection.find({ _id: ObjectId("68488800e1e2264c39aa0285") })
+    const result = await BookTutorsCollection.updateOne(filter, updateDoc); // ✅ Using correct collection
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({ error: "Tutor not found" });
+    }
+
+    res.send(result);
+  } catch (error) {
+    console.error("PATCH error:", error);
+    res.status(500).send({ error: "Failed to update review" });
+  }
+});
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });

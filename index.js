@@ -163,8 +163,7 @@ async function run() {
     const updateDoc = {
       $inc: { review: 1 },
     };
-// db.BookTutorsCollection.find({ _id: ObjectId("68488800e1e2264c39aa0285") })
-    const result = await BookTutorsCollection.updateOne(filter, updateDoc); // ✅ Using correct collection
+    const result = await BookTutorsCollection.updateOne(filter, updateDoc); 
 
     if (result.matchedCount === 0) {
       return res.status(404).send({ error: "Tutor not found" });
@@ -177,11 +176,10 @@ async function run() {
   }
 });
 
-    // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
+    // await client.db("admin").command({ ping: 1 });
+    // console.log(
+    //   "Pinged your deployment. You successfully connected to MongoDB!"
+    // );
   } finally {
     // await client.close();
   }
